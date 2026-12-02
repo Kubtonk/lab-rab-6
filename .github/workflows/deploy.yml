@@ -1,73 +1,59 @@
 name: Deploy to Learning VM
 
 on:
-  push:
-    branches: [main]
-  workflow_dispatch:
+push:
+branches: [main]
+workflow_dispatch:
 
 permissions:
-  contents: read
+contents: read
 
 concurrency:
-  group: deploy-learning-vm
-  cancel-in-progress: false
+group: deploy-learning-vm
+cancel-in-progress: false
 
 jobs:
-  deploy:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
+deploy:
+runs-on: ubuntu-latest
+timeout-minutes: 20
+steps:
 - name: Checkout repository
-        uses: actions/checkout@v4
+    uses: actions/checkout@v4
 
 - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
+    uses: actions/setup-python@v5
+    with:
+      python-version: "3.12"
 
 - name: Test project
-        run: |
-          if [ -f requirements.txt ]; then python -m pip install -r requirements.txt; fi
-          python -m pip install pytest ruff
-          python -m ruff check app.py tests
-          python -m pytest -q
+    run: |
+      if [ -f requirements.txt ]; then python -m pip install -r requirements.txt; fi
+      python -m pip install pytest ruff
+      python -m ruff check app.py tests
+      python -m pytest -q
 
 - name: Configure SSH
-        env:
-          SSH_PRIVATE_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
-          SSH_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
-        run: |
-          install -m 700 -d /home/runner/.ssh
-          printf '%s\n' "$SSH_PRIVATE_KEY" > /home/runner/.ssh/id_ed25519
-          chmod 600 /home/runner/.ssh/id_ed25519
-          printf '%s\n' "$SSH_KNOWN_HOSTS" > /home/runner/.ssh/known_hosts
-          chmod 600 /home/runner/.ssh/known_hosts
+    env:
+      SSH_PRIVATE_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+      SSH_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+    run: |
+      install -m 700 -d /home/runner/.ssh
+      printf '%s\n' "$SSH_PRIVATE_KEY" > /home/runner/.ssh/id_ed25519
+      chmod 600 /home/runner/.ssh/id_ed25519
+      printf '%s\n' "$SSH_KNOWN_HOSTS" > /home/runner/.ssh/known_hosts
+      chmod 600 /home/runner/.ssh/known_hosts
 
 - name: Upload project
-        env:
-          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
-          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
-        run: |
-          ssh -o BatchMode=yes "$DEPLOY_USER@$DEPLOY_HOST" \
-            'mkdir -p /home/adil/cloud-project'
-          rsync -az --delete -e 'ssh -o BatchMode=yes' \
-            --exclude '.git/' --exclude '.github/' \
-            --exclude '.env' --exclude '.env.*' \
-            --exclude 'tests/' --exclude '.venv/' \
-            ./ "$DEPLOY_USER@$DEPLOY_HOST:/home/adil/cloud-project/"
+    env:
+      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+      DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+    run: |
+      ssh -o BatchMode=yes "$DEPLOY_USER@$DEPLOY_HOST" 'mkdir -p /home/adil/cloud-project'
+      rsync -az --delete -e 'ssh -o BatchMode=yes' --exclude '.git/' --exclude '.github/' --exclude '.env' --exclude '.env.*' --exclude 'tests/' --exclude '.venv/' ./ "$DEPLOY_USER@$DEPLOY_HOST:/home/adil/cloud-project/"
 
 - name: Deploy and smoke test
-        env:
-          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
-          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
-        run: |
-          ssh -o BatchMode=yes "$DEPLOY_USER@$DEPLOY_HOST" \
-            'export PATH="/home/adil/.docker/cli-plugins:$PATH" && cd /home/adil/cloud-project && docker compose up -d --build &&
-             for i in $(seq 1 20); do
-               if curl -fsS http://127.0.0.1:5050/health; then
-                 exit 0;
-               fi;
-               sleep 2;
-             done;
-             docker compose logs --tail=40;
-             exit 1'
+    env:
+      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+      DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+    run: |
+      ssh -o BatchMode=yes "$DEPLOY_USER@$DEPLOY_HOST" 'export PATH="/home/adil/.docker/cli-plugins:$PATH" && cd /home/adil/cloud-project && docker compose up -d --build && for i in $(seq 1 20); do if curl -fsS http://127.0.0.1:5050/health; then exit 0; fi; sleep 2; done; docker compose logs --tail=40; exit 1'
