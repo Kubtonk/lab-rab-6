@@ -17,21 +17,22 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - name: Checkout repository
+- name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Python
+- name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
-      - name: Test project
+- name: Test project
         run: |
-          python -m pip install -r requirements-dev.txt
+          if [ -f requirements.txt ]; then python -m pip install -r requirements.txt; fi
+          python -m pip install pytest ruff
           python -m ruff check app.py tests
           python -m pytest -q
 
-      - name: Configure SSH
+- name: Configure SSH
         env:
           SSH_PRIVATE_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
           SSH_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
@@ -42,7 +43,7 @@ jobs:
           printf '%s\n' "$SSH_KNOWN_HOSTS" > /home/runner/.ssh/known_hosts
           chmod 600 /home/runner/.ssh/known_hosts
 
-      - name: Upload project
+- name: Upload project
         env:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
@@ -55,7 +56,7 @@ jobs:
             --exclude 'tests/' --exclude '.venv/' \
             ./ "$DEPLOY_USER@$DEPLOY_HOST:/home/adil/cloud-project/"
 
-      - name: Deploy and smoke test
+- name: Deploy and smoke test
         env:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
