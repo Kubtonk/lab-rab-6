@@ -37,11 +37,11 @@ jobs:
           SSH_PRIVATE_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
           SSH_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
         run: |
-          install -m 700 -d /home/runner/.ssh
-          printf '%s\n' "$SSH_PRIVATE_KEY" > /home/runner/.ssh/id_ed25519
-          chmod 600 /home/runner/.ssh/id_ed25519
-          printf '%s\n' "$SSH_KNOWN_HOSTS" > /home/runner/.ssh/known_hosts
-          chmod 600 /home/runner/.ssh/known_hosts
+          install -m 700 -d /home/adil/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > /home/adil/.ssh/id_ed25519
+          chmod 600 /home/adil/.ssh/id_ed25519
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > /home/adil/.ssh/known_hosts
+          chmod 600 /home/adil/.ssh/known_hosts
 
       - name: Upload project
         env:
